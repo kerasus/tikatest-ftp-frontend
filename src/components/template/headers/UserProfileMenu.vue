@@ -585,7 +585,7 @@ function goToProfileEdit () {
   50% { transform: scale(1.25); box-shadow: 0 0 12px #10b981; }
 }
 
-:global(.q-menu) {
+:global(.q-menu.hologram-menu-shell) {
   background: transparent;
   box-shadow: none;
 }

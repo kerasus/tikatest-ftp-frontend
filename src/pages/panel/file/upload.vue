@@ -268,6 +268,46 @@
       </div>
     </transition>
 
+    <!-- بنر موفقیت ثابت -->
+    <transition
+      appear
+      enter-active-class="animated fadeInDown">
+      <div
+        v-if="uploadSuccess && uploadedFileInfo"
+        class="success-banner q-pa-md q-mb-lg">
+        <div class="row items-center justify-between">
+          <div class="row items-center q-gutter-x-md flex-1">
+            <q-avatar
+              size="56px"
+              color="positive"
+              text-color="white"
+              icon="check_circle"
+              class="shadow-4" />
+            <div class="flex-1">
+              <div class="text-h6 text-weight-bold text-grey-9 q-mb-xs">
+                آپلود با موفقیت انجام شد! 🎉
+              </div>
+              <div class="text-body2 text-grey-7">
+                فایل <span class="text-weight-bold text-primary">{{ uploadedFileInfo.filename }}</span>
+                به حجم <span class="text-weight-bold">{{ formatFileSize(uploadedFileInfo.size) }}</span>
+                با موفقیت در سرور ذخیره شد.
+              </div>
+            </div>
+          </div>
+          <q-btn
+            round
+            flat
+            color="grey-7"
+            icon="close"
+            size="md"
+            class="q-ml-sm"
+            @click="clearSuccessMessage">
+            <q-tooltip>حذف پیام و شروع آپلود جدید</q-tooltip>
+          </q-btn>
+        </div>
+      </div>
+    </transition>
+
     <!-- اکشن‌ها -->
     <div class="actions-wrapper">
       <q-btn
@@ -311,6 +351,10 @@ const CHUNK_SIZE = 1 * 1024 * 1024 // 1 MB
 
 const $q = useQuasar()
 const fileAPI = new FileAPI()
+
+// وضعیت موفقیت آپلود
+const uploadSuccess = ref(false)
+const uploadedFileInfo = ref<{ filename: string; size: number } | null>(null)
 
 const fileInputRef = ref<any>(null)
 const isDragging = ref(false)
@@ -521,13 +565,12 @@ const handleUpload = async () => {
       uploadPercentage.value = Math.round(uploadProgress.value * 100)
 
       if (response.complete) {
-        $q.notify({
-          type: 'positive',
-          message: `عملیات موفق! فایل ${response.file_info?.filename || file.name} در سرور جاخوش کرد 🎉`,
-          position: 'top',
-          closeBtn: true,
-          timeout: 4000
-        })
+        // ذخیره اطلاعات موفقیت
+        uploadSuccess.value = true
+        uploadedFileInfo.value = {
+          filename: response.file_info?.filename || file.name,
+          size: totalSize.value
+        }
         break
       }
     }
@@ -543,6 +586,15 @@ const handleUpload = async () => {
     uploading.value = false
     abortController = null
   }
+}
+
+const clearSuccessMessage = () => {
+  uploadSuccess.value = false
+  uploadedFileInfo.value = null
+  handleFileSelect(null)
+  selectedSeason.value = null
+  selectedLesson.value = null
+  selectedGrade.value = null
 }
 
 async function refreshOptionsCache () {
@@ -721,6 +773,29 @@ onMounted(() => {
   &:not(:disabled):hover {
     transform: translateY(-2px);
     box-shadow: 0 12px 24px -6px rgba(79, 70, 229, 0.5) !important;
+  }
+}
+
+/* بنر موفقیت */
+.success-banner {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 2px solid #86efac;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px -4px rgba(34, 197, 94, 0.2);
+  animation: successPulse 0.6s ease-out;
+}
+
+@keyframes successPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
   }
 }
 </style>
