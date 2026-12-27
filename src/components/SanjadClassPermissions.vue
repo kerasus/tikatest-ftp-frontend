@@ -1,26 +1,21 @@
 <template>
   <q-card
     class="column no-wrap"
-    style="width: 1200px; max-width: 95vw; max-height: 90vh;">
+    style="width: 1200px; max-width: 95vw; max-height: 90vh; border-radius: 1rem; overflow: hidden;">
     <q-card-section
-      class="q-pa-md col-auto"
+      class="q-px-md q-py-sm col-auto"
       style="position: sticky; top: 0; z-index: 2; background: linear-gradient(135deg, #f0f4ff 0%, #f8faff 100%);">
       <div class="row items-center no-wrap">
         <div class="row items-center no-wrap q-gutter-sm">
           <q-avatar
             rounded
-            size="44px"
+            size="32px"
             color="primary"
             text-color="white"
             icon="folder_shared"
-            class="shadow-2" />
-          <div>
-            <div class="text-h6 text-weight-bold text-grey-9">
-              مدیریت دسترسی مشاهده فایل‌ها
-            </div>
-            <div class="text-subtitle2 text-primary text-weight-medium">
-              {{ sanjadClass.name }}
-            </div>
+            class="shadow-1" />
+          <div class="text-subtitle1 text-weight-bold text-grey-9">
+            مدیریت دسترسی مشاهده فایل‌ها
           </div>
         </div>
         <q-space />
@@ -36,7 +31,14 @@
         </q-btn>
       </div>
 
-      <div class="row items-center wrap q-gutter-xs q-mt-sm">
+      <div class="row items-center wrap q-gutter-xs q-mt-xs">
+        <q-chip
+          dense
+          color="cyan-1"
+          text-color="cyan-10"
+          icon="class">
+          کلاس: {{ sanjadClass.name }}
+        </q-chip>
         <q-chip
           dense
           color="indigo-1"
@@ -81,12 +83,11 @@
     <q-card-section
       v-else
       class="col scroll">
-      <div class="row q-col-gutter-md">
-        <div class="col-12 col-md-4">
+      <div class="row q-col-gutter-md items-start">
+        <div class="col-12 col-md-4 sticky-permissions-col">
           <q-card
             flat
-            bordered
-            class="full-height">
+            bordered>
             <q-card-section class="bg-grey-2">
               <div class="text-subtitle1 text-weight-bold">
                 دسترسی‌های فعال کلاس
@@ -98,7 +99,7 @@
             <q-list
               separator
               class="scroll"
-              style="max-height: 65vh">
+              style="max-height: 60vh">
               <q-item v-if="permissions.length === 0">
                 <q-item-section class="text-grey text-center q-pa-md">
                   هیچ دسترسی مشاهده‌ای برای این کلاس ثبت نشده است.
@@ -404,3 +405,12 @@ async function loadData () {
 
 watch(() => props.sanjadClass.id, loadData, { immediate: true })
 </script>
+
+<style scoped>
+@media (min-width: 1024px) {
+  .sticky-permissions-col {
+    position: sticky;
+    top: 0;
+  }
+}
+</style>
