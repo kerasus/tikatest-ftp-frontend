@@ -4,7 +4,7 @@ import axios from 'axios';
 import archiver from 'archiver';
 import { config } from 'dotenv';
 import { Client } from 'basic-ftp';
-import { exec } from 'child_process';
+import { spawn } from 'child_process';
 import chalk from 'chalk';
 import ProgressBar from 'progress';
 
@@ -16,9 +16,8 @@ const FTP_HOST = process.env.FTP_HOST;
 const FTP_PORT = process.env.FTP_PORT || 21; // Default FTP port is 21
 const FTP_USERNAME = process.env.FTP_USERNAME;
 const FTP_PASSWORD = process.env.FTP_PASSWORD;
-const DEPLOYMENT_PATH = process.env.DEPLOYMENT_PATH || '/'; // Destination path on the server
-const TRIGGER_DEPLOYMENT_PATH = process.env.TRIGGER_DEPLOYMENT_PATH || '/';
-
+const DEPLOYMENT_PATH = process.env.DEPLOYMENT_PATH || process.env.REMOTE_PATH || '/'; // Destination path on the server
+const TRIGGER_DEPLOYMENT_PATH = process.env.TRIGGER_DEPLOYMENT_PATH || process.env.DEPLOY_WEBHOOK_URL;
 
 // Local paths
 const LOCAL_PATH = path.join(process.cwd(), 'dist', 'spa');
@@ -36,19 +35,48 @@ function logError(message) {
   console.error(chalk.red.bold(`❌ ${message}`));
 }
 
-// Build project using Quasar CLI
+function printBanner(lines, borderColor = '#FFD700') {
+  const stripAnsi = (str) => str.replace(/\x1B\[[0-9;]*m/g, '');
+  const maxWidth = Math.max(...lines.map((line) => stripAnsi(line).length));
+  const color = chalk.hex(borderColor);
+  const top = color(`╭${'─'.repeat(maxWidth + 2)}╮`);
+  const bottom = color(`╰${'─'.repeat(maxWidth + 2)}╯`);
+
+  console.log('');
+  console.log(`  ${top}`);
+  for (const line of lines) {
+    const pad = ' '.repeat(maxWidth - stripAnsi(line).length);
+    console.log(`  ${color('│')} ${line}${pad} ${color('│')}`);
+  }
+  console.log(`  ${bottom}`);
+  console.log('');
+}
+
+// Build project using Quasar CLI via PNPM
 async function buildProject() {
   logStep('Building project using Quasar CLI');
   return new Promise((resolve, reject) => {
     const buildStart = Date.now();
-    exec('quasar build', (error, stdout, stderr) => {
-      if (error) {
-        logError(`Error during build: ${stderr || error.message}`);
-        return reject(error);
+
+    // اجرای تمیز و بومی به کمک pnpm exec
+    const child = spawn('pnpm', ['exec', 'quasar', 'build'], {
+      stdio: 'inherit',
+      shell: true,
+    });
+
+    child.on('close', (code) => {
+      if (code !== 0) {
+        logError(`Quasar build failed with exit code ${code}`);
+        return reject(new Error(`Quasar build exited with code ${code}`));
       }
       const duration = ((Date.now() - buildStart) / 1000).toFixed(1);
       logDone(`Build completed successfully in ${duration}s`);
       resolve();
+    });
+
+    child.on('error', (err) => {
+      logError(`Failed to start build process: ${err.message}`);
+      reject(err);
     });
   });
 }
@@ -95,10 +123,16 @@ async function uploadFile(client, localFilePath, remoteFilePath) {
   // prevent multiple newlines and color escape misalignment
   const cleanBar = () => process.stdout.write('\r\x1b[K');
 
-  client.trackProgress(info => {
+  client.trackProgress((info) => {
     uploadedBytes += info.bytes;
     progressBar.tick(info.bytes);
   });
+
+  // 🛡️ ترفند نجات: فعال‌سازی TCP Keep-Alive روی سوکت کنترل basic-ftp
+  if (client.ftp.socket) {
+    client.ftp.socket.setKeepAlive(true, 10000); // ارسال پاکت keep-alive هر ۱۰ ثانیه
+    client.ftp.socket.setTimeout(300000); // ۵ دقیقه
+  }
 
   try {
     await client.uploadFrom(localFilePath, remoteFilePath);
@@ -113,12 +147,17 @@ async function uploadFile(client, localFilePath, remoteFilePath) {
     logError(`Error during file upload: ${error.message}`);
     throw error;
   } finally {
+    client.trackProgress();
     cleanBar();
   }
 }
 
 // Trigger remote deployment
 async function triggerDeployment() {
+  if (!TRIGGER_DEPLOYMENT_PATH) {
+    logError('TRIGGER_DEPLOYMENT_PATH / DEPLOY_WEBHOOK_URL is not configured.');
+    return;
+  }
   logStep('Triggering remote deployment...');
   try {
     const response = await axios.get(TRIGGER_DEPLOYMENT_PATH);
@@ -130,9 +169,20 @@ async function triggerDeployment() {
 
 // Main process
 async function main() {
-  const client = new Client();
+  // timeout = 300000 -> 5 minutes
+  const client = new Client(300000);
 
-  console.log(chalk.bold.bgMagentaBright('\n🌸 ' + APP_NAME + ' Frontend Publish Workflow 🌸\n'));
+  const appTag = chalk.bgHex('#FFD700').black.bold(`  ${(APP_NAME || 'TikaTestFTP').toUpperCase()}  `);
+  const title = chalk.hex('#FF0080').bold('DEPLOYMENT PIPELINE');
+  const version = chalk.hex('#00DFD8')('[v2.0]');
+  const divider = chalk.gray('─'.repeat(46));
+  const details = `${chalk.hex('#00FFA3')('• Quasar SPA')}   ${chalk.hex('#FF4D4D')('• Cloud FTP')}   ${chalk.hex('#F5A623')('• Webhook Active')}`;
+
+  printBanner([
+    `${appTag}  ${title} ${version}`,
+    divider,
+    details,
+  ]);
 
   try {
     // Step 1: Build the project
@@ -148,7 +198,9 @@ async function main() {
       port: parseInt(FTP_PORT, 10),
       user: FTP_USERNAME,
       password: FTP_PASSWORD,
+      secure: false,
     });
+    client.ftp.ipFamily = 4;
     logDone('Connected successfully.');
 
     // Step 4: Ensure the remote directory exists
@@ -164,6 +216,7 @@ async function main() {
     logDone('All steps completed successfully 💐');
   } catch (error) {
     logError(`Process failed: ${error.message}`);
+    process.exitCode = 1;
   } finally {
     // Clean up: Delete the local archive file
     if (fs.existsSync(ARCHIVE_PATH)) {
