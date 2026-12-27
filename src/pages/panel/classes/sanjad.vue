@@ -61,7 +61,7 @@
 
   <q-dialog
     v-model="permissionsDialog"
-    persistent>
+    @hide="closePermissions">
     <sanjad-class-permissions
       v-if="selectedClass"
       :sanjad-class="selectedClass"

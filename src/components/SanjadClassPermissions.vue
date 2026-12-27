@@ -1,35 +1,71 @@
 <template>
-  <q-card style="width: 1200px; max-width: 95vw;">
-    <q-card-section class="row items-center">
-      <div>
-        <div class="text-h6">
-          مدیریت دسترسی مشاهده فایل‌ها
-        </div>
-        <div class="text-grey-7">
-          {{ sanjadClass.name }}
-        </div>
-        <div class="row q-gutter-md text-caption text-grey-7 q-mt-xs">
+  <q-card
+    class="column no-wrap"
+    style="width: 1200px; max-width: 95vw; max-height: 90vh;">
+    <q-card-section
+      class="q-pa-md col-auto"
+      style="position: sticky; top: 0; z-index: 2; background: linear-gradient(135deg, #f0f4ff 0%, #f8faff 100%);">
+      <div class="row items-center no-wrap">
+        <div class="row items-center no-wrap q-gutter-sm">
+          <q-avatar
+            rounded
+            size="44px"
+            color="primary"
+            text-color="white"
+            icon="folder_shared"
+            class="shadow-2" />
           <div>
-            رشته:
-            <span class="text-weight-medium text-grey-9">
-              {{ sanjadClass.academic_field_name || '-' }}
-            </span>
-          </div>
-          <div>
-            پایه:
-            <span class="text-weight-medium text-grey-9">
-              {{ sanjadClass.academic_level_name || '-' }}
-            </span>
+            <div class="text-h6 text-weight-bold text-grey-9">
+              مدیریت دسترسی مشاهده فایل‌ها
+            </div>
+            <div class="text-subtitle2 text-primary text-weight-medium">
+              {{ sanjadClass.name }}
+            </div>
           </div>
         </div>
+        <q-space />
+        <q-btn
+          v-close-popup
+          flat
+          round
+          dense
+          color="grey-7"
+          icon="close"
+          @click="emit('close')">
+          <q-tooltip>بستن</q-tooltip>
+        </q-btn>
       </div>
-      <q-space />
-      <q-btn
-        v-close-popup
-        flat
-        round
-        icon="close"
-        @click="emit('close')" />
+
+      <div class="row items-center wrap q-gutter-xs q-mt-sm">
+        <q-chip
+          dense
+          color="indigo-1"
+          text-color="indigo-10"
+          icon="tag">
+          شناسه سنجاد: {{ sanjadClass.sanjad_class_id }}
+        </q-chip>
+        <q-chip
+          dense
+          color="deep-purple-1"
+          text-color="deep-purple-10"
+          icon="menu_book">
+          رشته: {{ sanjadClass.academic_field_name || '-' }}
+        </q-chip>
+        <q-chip
+          dense
+          color="teal-1"
+          text-color="teal-10"
+          icon="school">
+          پایه: {{ sanjadClass.academic_level_name || '-' }}
+        </q-chip>
+        <q-chip
+          dense
+          color="blue-1"
+          text-color="blue-10"
+          icon="verified_user">
+          دسترسی‌های فعال: {{ permissions.length }}
+        </q-chip>
+      </div>
     </q-card-section>
 
     <q-separator />
@@ -42,7 +78,9 @@
       </div>
     </q-card-section>
 
-    <q-card-section v-else>
+    <q-card-section
+      v-else
+      class="col scroll">
       <div class="row q-col-gutter-md">
         <div class="col-12 col-md-4">
           <q-card
