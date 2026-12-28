@@ -35,7 +35,23 @@ export const index: RouteRecordRaw[] = [
       ...userRoutes,
       ...fileRoutes,
       ...fileActivityLogRoutes,
-      ...sanjadClassRoutes
+      ...sanjadClassRoutes,
+      {
+        path: 'host-status',
+        name: 'Panel.HostStatus',
+        meta: {
+          pageCategory: 'وضعیت هاست',
+          breadCrumbs: [
+            {
+              label: 'وضعیت هاست'
+            }
+          ],
+          middleware: [
+            hasOneOfThisRoles(['admin'])
+          ]
+        },
+        component: () => import('src/pages/panel/hostStatus.vue')
+      }
     ]
   },
 

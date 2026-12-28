@@ -91,6 +91,12 @@ const topLinks = ref<ListItemType[]>([
     title: 'کلاس‌های سنجاد',
     forRoles: [ 'admin' ],
     route: { name: 'Panel.Classes.Sanjad' }
+  },
+  {
+    icon: 'monitor_heart',
+    title: 'وضعیت هاست',
+    forRoles: [ 'admin' ],
+    route: { name: 'Panel.HostStatus' }
   }
 ])
 
