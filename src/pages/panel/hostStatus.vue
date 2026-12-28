@@ -125,6 +125,19 @@
               <q-btn
                 unelevated
                 no-caps
+                icon="bolt"
+                label="بهینه‌سازی کش"
+                :loading="optimizing"
+                class="cyber-action-btn btn-optimize"
+                @click="handleOptimize">
+                <q-tooltip class="bg-dark text-caption">
+                  بهینه‌سازی کش و کانفیگ لاراول (Optimize)
+                </q-tooltip>
+              </q-btn>
+
+              <q-btn
+                unelevated
+                no-caps
                 icon="delete_sweep"
                 label="پاکسازی فایل‌های موقت"
                 :loading="clearingTemp"
@@ -372,6 +385,7 @@ const hostHealthAPI = new HostHealthAPI()
 
 const health = ref<HealthCheckResponse | null>(null)
 const loading = ref(true)
+const optimizing = ref(false)
 const clearingTemp = ref(false)
 const responseTime = ref<number | null>(null)
 const errorMessage = ref('')
@@ -494,6 +508,49 @@ async function loadHealth (forceRefresh = false) {
     responseTime.value = Math.max(1, Math.round(performance.now() - requestStartedAt))
     loading.value = false
   }
+}
+
+function handleOptimize () {
+  $q.dialog({
+    title: 'تأیید بهینه‌سازی سیستم',
+    message: 'آیا می‌خواهید کش‌های Route، Config، View و Event مجدداً ساخته و بهینه‌سازی شوند؟',
+    cancel: {
+      label: 'انصراف',
+      flat: true,
+      color: 'grey-7'
+    },
+    ok: {
+      label: 'شروع Optimize',
+      color: 'amber-9',
+      unelevated: true
+    },
+    persistent: true
+  }).onOk(async () => {
+    optimizing.value = true
+    try {
+      const res = await hostHealthAPI.runOptimize()
+
+      $q.notify({
+        type: 'positive',
+        message: res.message || 'سیستم با موفقیت بهینه‌سازی شد!',
+        caption: 'کانفیگ، روت‌ها و ویوها کش شدند.',
+        icon: 'check_circle',
+        position: 'top'
+      })
+
+      await loadHealth(false)
+    } catch (error: any) {
+      $q.notify({
+        type: 'negative',
+        message: 'خطا در بهینه‌سازی سرور!',
+        caption: error?.response?.data?.message || error?.message,
+        icon: 'report_problem',
+        position: 'top'
+      })
+    } finally {
+      optimizing.value = false
+    }
+  })
 }
 
 function confirmClearTempUploads () {
@@ -876,7 +933,7 @@ $danger-color: #ef4444;
   }
 }
 
-.btn-clear-temp {
+.btn-optimize {
   background: rgba(245, 158, 11, 0.14);
   border: 1px solid rgba(245, 158, 11, 0.42);
   color: #fde68a;
@@ -886,6 +943,20 @@ $danger-color: #ef4444;
     border-color: #f59e0b;
     color: #ffffff;
     box-shadow: 0 0 16px rgba(245, 158, 11, 0.3);
+    transform: translateY(-1px);
+  }
+}
+
+.btn-clear-temp {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.42);
+  color: #fca5a5;
+
+  &:hover {
+    background: rgba(239, 68, 68, 0.24);
+    border-color: #ef4444;
+    color: #ffffff;
+    box-shadow: 0 0 16px rgba(239, 68, 68, 0.3);
     transform: translateY(-1px);
   }
 }

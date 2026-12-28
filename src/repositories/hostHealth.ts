@@ -118,12 +118,18 @@ export interface ClearTempUploadsResponse {
   message: string
 }
 
+export interface RunOptimizeResponse {
+  message: string
+  output: string
+}
+
 export default class HostHealthAPI extends BaseAPI<Record<string, unknown>> {
   constructor () {
     super('/host-health')
     this.defaultObject = {}
     this.endpoints = {
       ...this.endpoints,
+      optimize: `${this.baseEndpoint}/optimize`,
       clearTempUploads: `${this.baseEndpoint}/temp-uploads`
     }
   }
@@ -134,6 +140,14 @@ export default class HostHealthAPI extends BaseAPI<Record<string, unknown>> {
       {
         params: forceRefresh ? { refresh: 1 } : undefined
       }
+    )
+
+    return response.data
+  }
+
+  async runOptimize (): Promise<RunOptimizeResponse> {
+    const response = await this.getAxiosInstanceWithToken().post<RunOptimizeResponse>(
+      this.endpoints.optimize
     )
 
     return response.data
